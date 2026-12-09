@@ -155,7 +155,7 @@ export const inject = ['approval', 'llm', 'permissionPresets', 'sessions', 'tool
 /** Return JSON text for one immutable logged value. */
 function json(value: unknown): string {
   const rendered = JSON.stringify(value, null, 2) as string | undefined
-  /* v8 ignore next -- accepted Session facts and frozen review snapshots are lossless JSON by contract. */
+  /* v8 ignore next -- accepted Session facts and review snapshots are lossless JSON by contract. */
   if (rendered === undefined) throw new Error('auto-review: a required value is not JSON-serializable')
   return rendered
 }
@@ -395,7 +395,7 @@ function shownSchemaKey(mode: CallMode, scopedKey: string): string {
 }
 
 /**
- * Freeze the reviewer input from one session and pending execution.
+ * Read the reviewer input from one session and pending execution.
  * @param agent - agent whose durable surface and request header authorize the call.
  * @param exec - immutable pending execution.
  * @param cwd - the Session's current working directory.
@@ -415,7 +415,7 @@ function snapshotAutoReview(
   // scope. No projection or paged reader exposes those records yet.
   // oxlint-disable-next-line typescript/no-deprecated -- Reviewer needs the whole action history; no projection or paged reader exists yet.
   const events = session.snapshotEvents()
-  const nodes = [...session.surface.nodes]
+  const nodes = session.surface.nodes
   const header = session.requestHeader()
   if (header === undefined || header.config.provider.length === 0 || header.config.model.length === 0) {
     throw new Error('auto-review: no complete request-header route is available')
@@ -569,13 +569,13 @@ function snapshotAutoReview(
     }
     pushCall('ptc-inner', pending.key, exec.name, json(currentPtcStart.event.data.arguments), pending.schema)
   }
-  return deepFreeze({
+  return {
     provider: header.config.provider,
     model: header.config.model,
     cwd,
     history,
     pending,
-  })
+  }
 }
 
 /**
@@ -670,7 +670,7 @@ async function readDecision(stream: AsyncIterable<StreamChunk>): Promise<AutoRev
   return parseDecision(final.text)
 }
 
-/** Review one frozen pending action with the fixed policy and current LLM route. */
+/** Review one pending action with the fixed policy and current LLM route. */
 async function classifyRisk(
   ctx: Context,
   agent: Agent,

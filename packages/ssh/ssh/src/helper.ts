@@ -86,8 +86,7 @@ export async function runSshHelper(transport: HelperTransport): Promise<void> {
     if (lease !== undefined) clearTimeout(lease)
     lease = setTimeout(() => { peer.close(new Error('SSH helper client lease expired')) }, leaseMs)
   }
-  const policy = async (raw: unknown, signal: AbortSignal): Promise<SandboxExecutionPolicy> => {
-    const parsed = policySchema.parse(raw)
+  const policy = async (parsed: z.output<typeof policySchema>, signal: AbortSignal): Promise<SandboxExecutionPolicy> => {
     const { sessionId, additionalWritableRoots: additional, ...fields } = parsed
     const target = await ctx.fs.resolve(parsed.workspaceRoot, { signal })
     return {
@@ -97,7 +96,7 @@ export async function runSshHelper(transport: HelperTransport): Promise<void> {
       ...sessionId === undefined ? {} : { sessionId: brandString<NonNullable<SandboxExecutionPolicy['sessionId']>>(sessionId) },
     }
   }
-  const asTarget = (raw: unknown): FsTarget => targetSchema.parse(raw) as FsTarget
+  const asTarget = (parsed: z.output<typeof targetSchema>): FsTarget => parsed as FsTarget
   const peer = new SshRpcPeer(transport.input, transport.output, MAX_FRAME_BYTES, 128, async (method, raw, requestSignal) => {
     const signal = AbortSignal.any([requestSignal, lifetime.signal])
     if (method === 'hello') {
