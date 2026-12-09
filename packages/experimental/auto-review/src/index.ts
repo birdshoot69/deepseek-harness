@@ -155,7 +155,7 @@ export const inject = ['approval', 'llm', 'permissionPresets', 'sessions', 'tool
 /** Return JSON text for one immutable logged value. */
 function json(value: unknown): string {
   const rendered = JSON.stringify(value, null, 2) as string | undefined
-  /* v8 ignore next -- accepted Session facts and frozen review snapshots are lossless JSON by contract. */
+  /* v8 ignore next -- accepted Session facts and review snapshots are lossless JSON by contract. */
   if (rendered === undefined) throw new Error('auto-review: a required value is not JSON-serializable')
   return rendered
 }
@@ -670,7 +670,7 @@ async function readDecision(stream: AsyncIterable<StreamChunk>): Promise<AutoRev
   return parseDecision(final.text)
 }
 
-/** Review one frozen pending action with the fixed policy and current LLM route. */
+/** Review one pending action with the fixed policy and current LLM route. */
 async function classifyRisk(
   ctx: Context,
   agent: Agent,
