@@ -1,6 +1,6 @@
 /** Linux user-systemd scope launch and managed-range ownership. */
 
-import { controlPipe } from './control-spawn.ts'
+import { controlPipe, runnerStdio } from './control-spawn.ts'
 import { execFile, spawn, spawnSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { existsSync, readFileSync, statSync } from 'node:fs'
@@ -23,7 +23,6 @@ import type { LinuxLaunchFiles } from './runner-protocol.ts'
 import {
   runnerEnvironment,
   runnerInvocationAvailable,
-  runnerStdio,
   spawnRunnerInvocation,
 } from './runner-launch.ts'
 import type { RunnerInvocation } from './runner-launch.ts'

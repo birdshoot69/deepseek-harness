@@ -22,8 +22,7 @@ import type {
 } from '@deepseek-ai/dsh-subprocess'
 import type { BoundProcessOwner, ManagedProcessLaunch } from './managed-owner.ts'
 import { waitWithAbort } from './managed-owner.ts'
-import { controlEnvironment, controlPipe } from './control-spawn.ts'
-import { SUBPROCESS_CONTROL_FD } from '@deepseek-ai/dsh-subprocess/control'
+import { controlEnvironment, controlPipe, runnerStdio } from './control-spawn.ts'
 import { linuxProcessGroupLiveMember } from './process-inspector.ts'
 import { OutputCollector, prepareManagedProcessBinding, type SpillFailureReporter } from './output.ts'
 
@@ -463,15 +462,7 @@ export function spawnSubprocess(spec: SubprocessSpawnSpec, internals: SpawnInter
   const binding = prepareManagedProcessBinding(internals)
   const platform = internals.platform ?? process.platform
   const [program, ...args] = spec.argv
-  const stdio: import('node:child_process').StdioOptions = [
-    spec.stdio.stdin === 'ignore' ? 'ignore' : 'pipe',
-    spec.stdio.stdout === 'inherit' ? 'inherit' : 'pipe',
-    spec.stdio.stderr === 'inherit' ? 'inherit' : 'pipe',
-  ]
-  if (spec.stdio.control === 'pipe') {
-    while (stdio.length < SUBPROCESS_CONTROL_FD) stdio.push('ignore')
-    stdio.push('overlapped')
-  }
+  const stdio = runnerStdio(spec, false)
   const child = (internals.spawn ?? spawn)(program as string, args, {
     cwd: spec.cwd,
     env: controlEnvironment(childEnv(spec.env), spec.stdio.control),

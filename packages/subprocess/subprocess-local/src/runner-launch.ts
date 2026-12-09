@@ -1,6 +1,5 @@
 /** Parent-side invocation and bootstrap state for the private native runner. */
 
-import type { StdioOptions } from 'node:child_process'
 import { accessSync, constants as fsConstants, lstatSync, statSync } from 'node:fs'
 import { extname, isAbsolute } from 'node:path'
 import { inspect } from 'node:util'
@@ -8,7 +7,6 @@ import { fileURLToPath } from 'node:url'
 import type { SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
 import { childEnv } from './spawn.ts'
 import { controlEnvironment } from './control-spawn.ts'
-import { SUBPROCESS_CONTROL_FD } from '@deepseek-ai/dsh-subprocess/control'
 
 /** The one private environment variable consumed before target state is restored. */
 export const SUBPROCESS_RUNNER_ENV = 'DSH_SUBPROCESS_RUNNER' as const
@@ -108,43 +106,6 @@ export function parseRunnerTargetArgv(argv: readonly string[]): string[] {
   return [...argv.slice(1)]
 }
 
-/**
- * Build direct Linux target stdio, or isolated Windows runner stdio with IPC
- * on fd 3 and target carriers on fd 4 through fd 6; optional control uses fd 7.
- * @param spec - ordinary subprocess request whose stdio modes are preserved.
- * @param ipc - whether to isolate the runner and add its private Node IPC descriptor.
- * @param stdinCarrier - runner fd 4 carrier; Windows ignore passes an opened null-device fd.
- * @returns child-process stdio options for the runner.
- */
-export function runnerStdio(
-  spec: SubprocessSpawnSpec,
-  ipc: boolean,
-  stdinCarrier: 'pipe' | number = 'pipe',
-): Exclude<StdioOptions, string> {
-  const targetStdio: StdioOptions = [
-    spec.stdio.stdin === 'ignore' ? 'ignore' : 'pipe',
-    spec.stdio.stdout === 'inherit' ? 'inherit' : 'pipe',
-    spec.stdio.stderr === 'inherit' ? 'inherit' : 'pipe',
-  ]
-  if (!ipc) {
-    if (spec.stdio.control === 'pipe') {
-      while (targetStdio.length < SUBPROCESS_CONTROL_FD) targetStdio.push('ignore')
-      targetStdio.push('overlapped')
-    }
-    return targetStdio
-  }
-  const runner: StdioOptions = [
-    'ignore',
-    'ignore',
-    'ignore',
-    'ipc',
-    stdinCarrier,
-    spec.stdio.stdout === 'inherit' ? 1 : 'pipe',
-    spec.stdio.stderr === 'inherit' ? 2 : 'pipe',
-  ]
-  if (spec.stdio.control === 'pipe') runner.push('overlapped')
-  return runner
-}
 
 function windowsEnvironmentValue(
   env: Readonly<Record<string, string | undefined>>,

@@ -32,12 +32,12 @@ import {
   serializeRunnerError,
   writeLinuxStartupError,
 } from '../src/runner-protocol.ts'
+import { runnerStdio } from '../src/control-spawn.ts'
 import {
   consumeRunnerSelection,
   parseRunnerTargetArgv,
   runnerEnvironment,
   runnerInvocationAvailable,
-  runnerStdio,
   resolveWindowsExecutable,
   spawnRunnerInvocation,
   SUBPROCESS_RUNNER_ENV,

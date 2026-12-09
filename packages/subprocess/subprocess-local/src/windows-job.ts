@@ -1,6 +1,6 @@
 /** Windows parent-side launch and ownership for the private Job runner. */
 
-import { controlPipe } from './control-spawn.ts'
+import { controlPipe, runnerStdio } from './control-spawn.ts'
 import { spawn } from 'node:child_process'
 import { closeSync, openSync } from 'node:fs'
 import { devNull } from 'node:os'
@@ -21,7 +21,6 @@ import {
 import {
   runnerEnvironment,
   runnerInvocationAvailable,
-  runnerStdio,
   spawnRunnerInvocation,
   WINDOWS_RUNNER_SELECTION,
 } from './runner-launch.ts'
