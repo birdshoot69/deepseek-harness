@@ -75,6 +75,25 @@ interface SettledIndex {
 }
 
 /**
+ * Validate one resolved file-search configuration.
+ * @param config - resolved limits and exclusions.
+ * @param prefix - diagnostic prefix owned by the calling surface.
+ * @throws {Error} when a limit is not a positive safe integer or an excluded
+ *   directory is not a non-empty basename.
+ */
+export function assertFileSearchConfig(config: FileSearchConfig, prefix: string): void {
+  if (!Number.isSafeInteger(config.maxResults) || config.maxResults <= 0) {
+    throw new Error(`${prefix}maxResults must be a positive safe integer`)
+  }
+  if (!Number.isSafeInteger(config.maxEntries) || config.maxEntries <= 0) {
+    throw new Error(`${prefix}maxEntries must be a positive safe integer`)
+  }
+  if (config.excludedDirectories.some(name => name.length === 0 || name.includes('/') || name.includes('\\'))) {
+    throw new Error(`${prefix}excludedDirectories entries must be non-empty directory basenames`)
+  }
+}
+
+/**
  * Cancellable, reusable fuzzy index rooted at one agent working directory.
  * Directory-scoped queries list live state; bare fuzzy queries share one
  * bounded traversal. Only the first query of a workspace waits for that
@@ -93,15 +112,7 @@ export class WorkspaceFileSearch {
     private readonly root: string,
     private readonly config: FileSearchConfig,
   ) {
-    if (!Number.isSafeInteger(config.maxResults) || config.maxResults <= 0) {
-      throw new Error('file search maxResults must be a positive safe integer')
-    }
-    if (!Number.isSafeInteger(config.maxEntries) || config.maxEntries <= 0) {
-      throw new Error('file search maxEntries must be a positive safe integer')
-    }
-    if (config.excludedDirectories.some(name => name.length === 0 || name.includes('/') || name.includes('\\'))) {
-      throw new Error('file search excludedDirectories entries must be non-empty directory basenames')
-    }
+    assertFileSearchConfig(config, 'file search ')
     this.excludedDirectories = new Set(config.excludedDirectories)
   }
 

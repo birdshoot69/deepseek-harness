@@ -1,7 +1,47 @@
 /** Parent-side setup for one explicitly requested inherited control pipe. */
 
-import { SUBPROCESS_CONTROL_ENV, SUBPROCESS_CONTROL_FD } from '@deepseek-ai/dsh-subprocess/control'
+import type { StdioOptions } from 'node:child_process'
 import type { Duplex, Readable, Writable } from 'node:stream'
+import type { SubprocessSpawnSpec } from '@deepseek-ai/dsh-subprocess'
+import { SUBPROCESS_CONTROL_ENV, SUBPROCESS_CONTROL_FD } from '@deepseek-ai/dsh-subprocess/control'
+
+/**
+ * Build direct Linux target stdio, or isolated Windows runner stdio with IPC
+ * on fd 3 and target carriers on fd 4 through fd 6; optional control uses fd 7.
+ * @param spec - ordinary subprocess request whose stdio modes are preserved.
+ * @param ipc - whether to isolate the runner and add its private Node IPC descriptor.
+ * @param stdinCarrier - runner fd 4 carrier; Windows ignore passes an opened null-device fd.
+ * @returns child-process stdio options for the runner.
+ */
+export function runnerStdio(
+  spec: SubprocessSpawnSpec,
+  ipc: boolean,
+  stdinCarrier: 'pipe' | number = 'pipe',
+): Exclude<StdioOptions, string> {
+  const targetStdio: StdioOptions = [
+    spec.stdio.stdin === 'ignore' ? 'ignore' : 'pipe',
+    spec.stdio.stdout === 'inherit' ? 'inherit' : 'pipe',
+    spec.stdio.stderr === 'inherit' ? 'inherit' : 'pipe',
+  ]
+  if (!ipc) {
+    if (spec.stdio.control === 'pipe') {
+      while (targetStdio.length < SUBPROCESS_CONTROL_FD) targetStdio.push('ignore')
+      targetStdio.push('overlapped')
+    }
+    return targetStdio
+  }
+  const runner: StdioOptions = [
+    'ignore',
+    'ignore',
+    'ignore',
+    'ipc',
+    stdinCarrier,
+    spec.stdio.stdout === 'inherit' ? 1 : 'pipe',
+    spec.stdio.stderr === 'inherit' ? 2 : 'pipe',
+  ]
+  if (spec.stdio.control === 'pipe') runner.push('overlapped')
+  return runner
+}
 
 /**
  * Read the optional extra pipe from Node's stdio tuple.

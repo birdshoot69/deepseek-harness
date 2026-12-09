@@ -17,6 +17,7 @@ import {
   DEFAULT_FILE_SEARCH_MAX_ENTRIES,
   DEFAULT_FILE_SEARCH_MAX_RESULTS,
   WorkspaceFileSearch,
+  assertFileSearchConfig,
   type FileSearchConfig,
 } from './search.ts'
 
@@ -53,7 +54,7 @@ export class LocalFileReferenceService extends FileReferenceService {
       maxEntries: config.maxEntries ?? DEFAULT_FILE_SEARCH_MAX_ENTRIES,
       excludedDirectories: config.excludedDirectories ?? DEFAULT_FILE_SEARCH_EXCLUDED_DIRECTORIES,
     }
-    validateConfig(this.config)
+    assertFileSearchConfig(this.config, 'file-reference-local: ')
 
     const installPrompt = (agent: Agent): ReturnType<Context['inject']> => {
       const existing = this.promptFibers.get(agent)
@@ -118,18 +119,6 @@ export class LocalFileReferenceService extends FileReferenceService {
       this.searches.set(agent, cached)
     }
     return cached.search.list(query, signal)
-  }
-}
-
-function validateConfig(config: FileSearchConfig): void {
-  if (!Number.isSafeInteger(config.maxResults) || config.maxResults <= 0) {
-    throw new Error('file-reference-local: maxResults must be a positive safe integer')
-  }
-  if (!Number.isSafeInteger(config.maxEntries) || config.maxEntries <= 0) {
-    throw new Error('file-reference-local: maxEntries must be a positive safe integer')
-  }
-  if (config.excludedDirectories.some(name => name.length === 0 || name.includes('/') || name.includes('\\'))) {
-    throw new Error('file-reference-local: excludedDirectories entries must be non-empty directory basenames')
   }
 }
 

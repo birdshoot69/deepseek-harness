@@ -1,6 +1,5 @@
 /** One-shot session-lineage and event-relationship tracing helpers. */
 
-import { currentSessionMessageProjections } from '@deepseek-ai/dsh-session-format-catalog/message-projections'
 import { isSurfaceEvent, snapshotSessionEvent } from '@deepseek-ai/dsh-session'
 import type {
   SessionEvent,
@@ -8,8 +7,8 @@ import type {
   SessionSeq,
   SurfaceEvent,
 } from '@deepseek-ai/dsh-session'
-import { foldSurface } from '@deepseek-ai/dsh-session-store'
 import { SessionQueryError } from './config.ts'
+import { foldSurfaceOrThrow } from './surface-fold.ts'
 import type {
   SessionEventRecord,
   SessionEventTrace,
@@ -183,17 +182,7 @@ function analyzeEventLog(
   sessionId: SessionId,
   events: readonly SessionEvent[],
 ): EventLogAnalysis {
-  let folded: ReturnType<typeof foldSurface>
-  try {
-    folded = foldSurface(events, currentSessionMessageProjections)
-  } catch (error: unknown) {
-    throw new SessionQueryError(
-      /* v8 ignore next -- foldSurface throws Error instances */
-      `invalid session surface: ${error instanceof Error ? error.message : 'unknown error'}`,
-      'SESSION_QUERY_INVALID_SURFACE',
-      { cause: error },
-    )
-  }
+  const folded = foldSurfaceOrThrow(events)
   const current = new Set(folded.nodes)
   const replacedBy = new Map<SessionSeq, SessionSeq>()
   const replacedEventSeqs = new Map<SessionSeq, SessionSeq[]>()

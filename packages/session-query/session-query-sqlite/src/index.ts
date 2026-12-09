@@ -596,22 +596,7 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
       revision,
       generation,
     )
-    const insert = db.prepare(`
-      INSERT INTO persisted_docs (text, session_id, seq, type, time, surface, codepoint_length)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `)
-    for (const document of entry.documents) {
-      const text = sanitizeFtsText(document.text)
-      insert.run(
-        text,
-        document.sessionId,
-        document.seq,
-        document.type,
-        document.time,
-        document.surface,
-        Array.from(text).length,
-      )
-    }
+    this._insertObservedDocuments('persisted_docs', entry.documents)
   }
 
   private _replaceLiveSession(entry: ObservedSession, generation: number, persisted: boolean): void {
@@ -627,11 +612,23 @@ export class SqliteSessionQueryEngine extends SessionQueryEngine {
       persisted ? 1 : 0,
       generation,
     )
-    const insert = db.prepare(`
-      INSERT INTO temp.live_docs (text, session_id, seq, type, time, surface, codepoint_length)
+    this._insertObservedDocuments('temp.live_docs', entry.documents)
+  }
+
+  /**
+   * Insert one session's searchable documents into a live or persisted table.
+   * @param table - closed table union for the observed-session corpus.
+   * @param documents - semantic documents in ascending event order.
+   */
+  private _insertObservedDocuments(
+    table: 'persisted_docs' | 'temp.live_docs',
+    documents: readonly SessionEventSearchDocument[],
+  ): void {
+    const insert = this._requireDb().prepare(`
+      INSERT INTO ${table} (text, session_id, seq, type, time, surface, codepoint_length)
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `)
-    for (const document of entry.documents) {
+    for (const document of documents) {
       const text = sanitizeFtsText(document.text)
       insert.run(
         text,
